@@ -1,5 +1,6 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { enviarTelegram, escaparHtml } from '@/lib/telegram'
 
@@ -42,7 +43,8 @@ export async function verificarConexaoTelegram(): Promise<{ success?: boolean; e
     .eq('id', user.id)
     .single()
 
-  const { error } = await supabase
+  // telegram_chat_id só é gravado pelo servidor (authenticated não tem grant)
+  const { error } = await createAdminClient()
     .from('credores')
     .update({ telegram_chat_id: chatId, whatsapp_notificacoes: true })
     .eq('id', user.id)
@@ -88,7 +90,7 @@ export async function desconectarTelegram(): Promise<{ success?: boolean; error?
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Não autenticado' }
 
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from('credores')
     .update({ telegram_chat_id: null })
     .eq('id', user.id)
