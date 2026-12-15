@@ -6,7 +6,14 @@ export async function proxy(request: NextRequest) {
 
   // Endpoints de API com autenticação própria (cron via Bearer CRON_SECRET)
   // não passam pelo controle de sessão — senão seriam redirecionados p/ login.
-  if (pathname.startsWith('/api/cron')) {
+  // notify-admin é chamado logo após o cadastro, quando o usuário pode ainda
+  // não ter sessão (confirmação de e-mail); a rota valida tudo pelo banco.
+  // auth/callback recebe o link de confirmação/redefinição de senha sem sessão.
+  if (
+    pathname.startsWith('/api/cron') ||
+    pathname === '/api/notify-admin' ||
+    pathname === '/api/auth/callback'
+  ) {
     return NextResponse.next({ request })
   }
 
@@ -30,7 +37,7 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const rotasPublicas = ['/', '/pricing', '/login', '/signup']
+  const rotasPublicas = ['/', '/pricing', '/login', '/signup', '/recuperar-senha', '/termos', '/privacidade']
   const isPublica = rotasPublicas.includes(pathname)
 
   if (!user && !isPublica) {
