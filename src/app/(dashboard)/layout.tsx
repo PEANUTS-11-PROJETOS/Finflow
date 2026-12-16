@@ -15,17 +15,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const { data: credor } = await supabase
     .from('credores')
-    .select('ativo, plano, created_at, data_vencimento')
+    .select('ativo, aprovado_em, plano, created_at, data_vencimento')
     .eq('id', user.id)
     .single()
 
   if (credor?.ativo === false) {
-    const diasCadastrado = credor.created_at
-      ? (Date.now() - new Date(credor.created_at).getTime()) / 86400000
-      : 99
-    redirect(diasCadastrado < 1 ? '/aguardando-aprovacao' : '/conta-desativada')
+    redirect(credor.aprovado_em ? '/conta-desativada' : '/aguardando-aprovacao')
   }
-  if (credor && estadoConta(credor.plano, credor.created_at, credor.data_vencimento) === 'expirado') {
+  if (credor && estadoConta(credor.plano, credor.aprovado_em ?? credor.created_at, credor.data_vencimento) === 'expirado') {
     redirect('/upgrade')
   }
 

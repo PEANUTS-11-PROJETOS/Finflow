@@ -18,15 +18,15 @@ export default async function ConfiguracoesPage() {
 
   const { data: credor } = await supabase
     .from('credores')
-    .select('nome, email, plano, ciclo_plano, data_vencimento, created_at, telegram_chat_id')
+    .select('nome, email, plano, ciclo_plano, data_vencimento, created_at, aprovado_em, telegram_chat_id')
     .eq('id', user.id)
     .single()
 
   const estado = credor
-    ? estadoConta(credor.plano, credor.created_at, credor.data_vencimento)
+    ? estadoConta(credor.plano, credor.aprovado_em ?? credor.created_at, credor.data_vencimento)
     : 'trial'
   const diasRestantes = estado === 'trial' && credor?.created_at
-    ? trialDiasRestantes(credor.created_at)
+    ? trialDiasRestantes(credor.aprovado_em ?? credor.created_at)
     : null
 
   const statusLabel =

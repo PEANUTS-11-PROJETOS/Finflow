@@ -5,6 +5,25 @@ import { supabase } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
+function mensagemErro(error: { name: string; code?: string }): string {
+  if (error.name === 'AuthSessionMissingError') {
+    return 'O link expirou ou já foi usado. Peça um novo em "Esqueci a senha".'
+  }
+  switch (error.code) {
+    case 'same_password':
+      return 'A nova senha precisa ser diferente da senha atual.'
+    case 'weak_password':
+      return 'Senha muito fraca. Use uma senha mais longa, com letras, números e símbolos.'
+    case 'session_not_found':
+    case 'session_expired':
+      return 'O link expirou ou já foi usado. Peça um novo em "Esqueci a senha".'
+    case 'over_request_rate_limit':
+      return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
+    default:
+      return `Não foi possível redefinir a senha (${error.code ?? 'erro desconhecido'}).`
+  }
+}
+
 export default function RedefinirSenhaPage() {
   const router = useRouter()
   const [senha, setSenha] = useState('')
@@ -21,7 +40,8 @@ export default function RedefinirSenhaPage() {
     const { error } = await supabase.auth.updateUser({ password: senha })
     setLoading(false)
     if (error) {
-      setErro('Não foi possível redefinir a senha. O link pode ter expirado.')
+      console.error('[redefinir-senha]', error.code, error.message)
+      setErro(mensagemErro(error))
       return
     }
     router.push('/carteira')

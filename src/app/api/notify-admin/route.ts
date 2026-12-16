@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-// Só avisa sobre cadastros feitos há pouco tempo e ainda não aprovados.
+// Só avisa sobre cadastros feitos há pouco tempo.
 // A rota é pública (quem acabou de se cadastrar pode não ter sessão, se o
 // Supabase exigir confirmação de e-mail), então nome/e-mail vêm do banco,
 // nunca do corpo da requisição.
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const { data: credor, error: dbErr } = await createAdminClient()
     .from('credores')
-    .select('nome, email, ativo, created_at')
+    .select('nome, email, created_at')
     .eq('email', email.trim().toLowerCase())
     .maybeSingle()
 
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const recente =
     credor?.created_at && Date.now() - new Date(credor.created_at).getTime() < JANELA_MS
-  if (!credor || credor.ativo !== false || !recente) {
+  if (!credor || !recente) {
     // Resposta neutra: não revela se o e-mail existe.
     return NextResponse.json({ ok: true })
   }

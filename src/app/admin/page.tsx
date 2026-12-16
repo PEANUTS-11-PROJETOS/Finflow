@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { AdminTable, type CredorAdmin } from '@/components/admin/admin-table'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { fmtMoeda } from '@/lib/utils'
-import { PLANO, estadoConta } from '@/lib/planos'
+import { PLANO, estadoAdmin } from '@/lib/planos'
 
 const ADMIN_EMAIL = 'soaresvinicius11112@gmail.com'
 const TEST_EMAIL = 'soaresvinicius1112@gmail.com'
@@ -18,7 +18,7 @@ export default async function AdminPage() {
 
   const { data: credores } = await admin
     .from('credores')
-    .select(`id, nome, email, telefone, plano, ciclo_plano, data_vencimento, pagamento_confirmado, ativo, created_at, clientes(count), emprestimos(count)`)
+    .select(`id, nome, email, telefone, plano, ciclo_plano, data_vencimento, pagamento_confirmado, ativo, aprovado_em, created_at, clientes(count), emprestimos(count)`)
     .neq('email', ADMIN_EMAIL)
     .neq('email', TEST_EMAIL)
     .order('created_at', { ascending: false })
@@ -35,10 +35,11 @@ export default async function AdminPage() {
 
   const comEstado = lista.map(c => ({
     ...c,
-    estado: estadoConta(c.plano, c.created_at, c.data_vencimento),
+    estado: estadoAdmin(c),
   }))
 
   const totalCredores = comEstado.length
+  const pendentes     = comEstado.filter(c => c.estado === 'pendente').length
   const emTrial       = comEstado.filter(c => c.estado === 'trial').length
   const ativos        = comEstado.filter(c => c.estado === 'ativo').length
   const expirados     = comEstado.filter(c => c.estado === 'expirado').length
@@ -52,6 +53,7 @@ export default async function AdminPage() {
 
   const kpis = [
     { label: 'Total usuários',      value: totalCredores },
+    { label: 'Aguardando aprovação', value: pendentes, alert: pendentes > 0 },
     { label: 'Em teste',            value: emTrial },
     { label: 'Ativos',              value: ativos },
     { label: 'Expirados',           value: expirados, alert: expirados > 0 },

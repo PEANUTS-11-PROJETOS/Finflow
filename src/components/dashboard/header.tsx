@@ -13,7 +13,7 @@ export async function Header() {
   const { data: credor } = user
     ? await supabase
         .from('credores')
-        .select('nome, plano, created_at, data_vencimento')
+        .select('nome, plano, created_at, aprovado_em, data_vencimento')
         .eq('id', user.id)
         .single()
     : { data: null }
@@ -22,14 +22,14 @@ export async function Header() {
   const cor  = avatarColor(nome)
 
   const estado = credor
-    ? estadoConta(credor.plano, credor.created_at, credor.data_vencimento)
+    ? estadoConta(credor.plano, credor.aprovado_em ?? credor.created_at, credor.data_vencimento)
     : 'trial'
 
   const label =
     estado === 'ativo' && credor?.data_vencimento
       ? `Ativo até ${fmtData(credor.data_vencimento)}`
       : estado === 'trial' && credor?.created_at
-        ? `Trial · ${trialDiasRestantes(credor.created_at)}d restantes`
+        ? `Trial · ${trialDiasRestantes(credor.aprovado_em ?? credor.created_at)}d restantes`
         : 'Trial'
 
   return (

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   // Trial e ativo recebem; expirados são filtrados no loop via estadoConta.
   const { data: credores } = await supabase
     .from('credores')
-    .select('id, nome, telegram_chat_id, plano, created_at, data_vencimento')
+    .select('id, nome, telegram_chat_id, plano, created_at, aprovado_em, data_vencimento')
     .eq('whatsapp_notificacoes', true)
     .not('telegram_chat_id', 'is', null)
 
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 
   for (const credor of credores) {
     // Não notifica contas expiradas (trial vencido ou plano lapso)
-    if (estadoConta(credor.plano, credor.created_at, credor.data_vencimento) === 'expirado') continue
+    if (estadoConta(credor.plano, credor.aprovado_em ?? credor.created_at, credor.data_vencimento) === 'expirado') continue
 
     const { data: parcelas } = await supabase
       .from('parcelas')

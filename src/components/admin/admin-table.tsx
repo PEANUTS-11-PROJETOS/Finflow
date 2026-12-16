@@ -5,9 +5,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { confirmarPagamento, estenderTrial, reverterParaTrial, toggleCredorAtivo } from '@/app/admin/actions'
+import { aprovarCredor, confirmarPagamento, estenderTrial, reverterParaTrial, toggleCredorAtivo } from '@/app/admin/actions'
 import { fmtData } from '@/lib/utils'
-import { estadoConta, trialDiasRestantes, type Ciclo, type EstadoConta } from '@/lib/planos'
+import { estadoAdmin, trialDiasRestantes, type Ciclo, type EstadoConta } from '@/lib/planos'
 import { MessageCircle, Search } from 'lucide-react'
 
 export type CredorAdmin = {
@@ -20,14 +20,17 @@ export type CredorAdmin = {
   data_vencimento: string | null
   pagamento_confirmado: boolean
   ativo: boolean
+  aprovado_em: string | null
   created_at: string
   clientes: { count: number }[]
   emprestimos: { count: number }[]
 }
 
-type FiltroEstado = 'todos' | 'trial' | 'ativo' | 'expirado'
+type EstadoAdmin = EstadoConta | 'pendente'
+type FiltroEstado = 'todos' | EstadoAdmin
 
-function StatusBadge({ estado, dias }: { estado: EstadoConta; dias: number | null }) {
+function StatusBadge({ estado, dias }: { estado: EstadoAdmin; dias: number | null }) {
+  if (estado === 'pendente') return <Badge className="bg-yellow-500/15 text-yellow-700 border-transparent">Aguardando aprovação</Badge>
   if (estado === 'ativo') return <Badge className="bg-[var(--success)]/15 text-[var(--success)] border-transparent">Ativo</Badge>
   if (estado === 'trial') return <Badge variant="secondary" className="gap-1">Teste{dias !== null && <span className="text-muted-foreground">· {dias}d</span>}</Badge>
   return <Badge variant="destructive">Expirado</Badge>
@@ -104,6 +107,24 @@ function AcoesPlano({ credor, estado }: { credor: CredorAdmin; estado: EstadoCon
   )
 }
 
+function AprovarBtn({ credor }: { credor: CredorAdmin }) {
+  const [pending, startTransition] = useTransition()
+  return (
+    <Button
+      size="sm"
+      disabled={pending}
+      className="h-7 text-xs px-3"
+      onClick={() => startTransition(async () => {
+        const res = await aprovarCredor(credor.id)
+        if (res.error) toast.error(res.error)
+        else toast.success(`${credor.nome} aprovado. Teste de 30 dias iniciado.`)
+      })}
+    >
+      {pending ? 'Aprovando...' : 'Aprovar'}
+    </Button>
+  )
+}
+
 function ToggleAtivoBtn({ credorId, ativo }: { credorId: string; ativo: boolean }) {
   const [pending, startTransition] = useTransition()
   return (
@@ -122,8 +143,8 @@ function ToggleAtivoBtn({ credorId, ativo }: { credorId: string; ativo: boolean 
   )
 }
 
-function vencimentoLabel(estado: EstadoConta, data: string | null, ciclo: string | null) {
-  if (estado === 'trial') return <span className="text-muted-foreground">—</span>
+function vencimentoLabel(estado: EstadoAdmin, data: string | null, ciclo: string | null) {
+  if (estado === 'trial' || estado === 'pendente') return <span className="text-muted-foreground">—</span>
   if (estado === 'expirado') return <span className="text-destructive font-medium">Expirado</span>
   if (!data) return <span className="text-muted-foreground">—</span>
   const diff = Math.ceil((new Date(data + 'T12:00:00').getTime() - Date.now()) / 86400000)
@@ -138,13 +159,14 @@ export function AdminTable({ credores }: { credores: CredorAdmin[] }) {
 
   const contagens: Record<FiltroEstado, number> = {
     todos: credores.length,
-    trial: credores.filter(c => estadoConta(c.plano, c.created_at, c.data_vencimento) === 'trial').length,
-    ativo: credores.filter(c => estadoConta(c.plano, c.created_at, c.data_vencimento) === 'ativo').length,
-    expirado: credores.filter(c => estadoConta(c.plano, c.created_at, c.data_vencimento) === 'expirado').length,
+    pendente: credores.filter(c => estadoAdmin(c) === 'pendente').length,
+    trial: credores.filter(c => estadoAdmin(c) === 'trial').length,
+    ativo: credores.filter(c => estadoAdmin(c) === 'ativo').length,
+    expirado: credores.filter(c => estadoAdmin(c) === 'expirado').length,
   }
 
   const lista = credores.filter(c => {
-    const estado = estadoConta(c.plano, c.created_at, c.data_vencimento)
+    const estado = estadoAdmin(c)
     if (filtro !== 'todos' && estado !== filtro) return false
     if (busca) {
       const q = busca.toLowerCase()
@@ -155,6 +177,7 @@ export function AdminTable({ credores }: { credores: CredorAdmin[] }) {
 
   const filtroLabels: Record<FiltroEstado, string> = {
     todos: 'Todos',
+    pendente: 'Pendentes',
     trial: 'Teste',
     ativo: 'Ativos',
     expirado: 'Expirados',
@@ -173,7 +196,7 @@ export function AdminTable({ credores }: { credores: CredorAdmin[] }) {
           />
         </div>
         <div className="flex gap-1.5 flex-wrap">
-          {(['todos', 'trial', 'ativo', 'expirado'] as FiltroEstado[]).map(f => (
+          {(['todos', 'pendente', 'trial', 'ativo', 'expirado'] as FiltroEstado[]).map(f => (
             <Button
               key={f}
               size="sm"
@@ -212,14 +235,14 @@ export function AdminTable({ credores }: { credores: CredorAdmin[] }) {
               </TableRow>
             )}
             {lista.map(c => {
-              const estado = estadoConta(c.plano, c.created_at, c.data_vencimento)
-              const diasTrial = estado === 'trial' ? trialDiasRestantes(c.created_at) : null
+              const estado = estadoAdmin(c)
+              const diasTrial = estado === 'trial' ? trialDiasRestantes(c.aprovado_em ?? c.created_at) : null
               return (
-                <TableRow key={c.id} className={!c.ativo ? 'opacity-50' : ''}>
+                <TableRow key={c.id} className={!c.ativo && estado !== 'pendente' ? 'opacity-50' : ''}>
                   <TableCell className="font-medium whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
                       {c.nome}
-                      {!c.ativo && <Badge variant="secondary" className="text-[10px] px-1">bloqueado</Badge>}
+                      {!c.ativo && estado !== 'pendente' && <Badge variant="secondary" className="text-[10px] px-1">bloqueado</Badge>}
                     </div>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
@@ -240,11 +263,11 @@ export function AdminTable({ credores }: { credores: CredorAdmin[] }) {
                   </TableCell>
                   <TableCell><StatusBadge estado={estado} dias={diasTrial} /></TableCell>
                   <TableCell className="text-sm whitespace-nowrap">{vencimentoLabel(estado, c.data_vencimento, c.ciclo_plano)}</TableCell>
-                  <TableCell><AcoesPlano credor={c} estado={estado} /></TableCell>
+                  <TableCell>{estado === 'pendente' ? <AprovarBtn credor={c} /> : <AcoesPlano credor={c} estado={estado} />}</TableCell>
                   <TableCell className="text-center">{c.clientes[0]?.count ?? 0}</TableCell>
                   <TableCell className="text-center">{c.emprestimos[0]?.count ?? 0}</TableCell>
                   <TableCell className="text-muted-foreground text-sm whitespace-nowrap">{fmtData(c.created_at)}</TableCell>
-                  <TableCell><ToggleAtivoBtn credorId={c.id} ativo={c.ativo} /></TableCell>
+                  <TableCell>{estado !== 'pendente' && <ToggleAtivoBtn credorId={c.id} ativo={c.ativo} />}</TableCell>
                 </TableRow>
               )
             })}

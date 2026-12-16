@@ -79,6 +79,25 @@ export async function reverterParaTrial(credorId: string) {
   revalidatePath('/admin')
 }
 
+/** Libera um cadastro pendente. O teste de 30 dias começa a contar daqui. */
+export async function aprovarCredor(credorId: string): Promise<{ success?: boolean; error?: string }> {
+  await checkAdmin()
+  const { data, error } = await createAdminClient()
+    .from('credores')
+    .update({ ativo: true, aprovado_em: new Date().toISOString() })
+    .eq('id', credorId)
+    .is('aprovado_em', null)
+    .select('id')
+
+  if (error) {
+    console.error('[admin] falha ao aprovar credor:', error.message)
+    return { error: 'Não foi possível aprovar. Tente novamente.' }
+  }
+  revalidatePath('/admin')
+  if (!data.length) return { error: 'Este cadastro já foi aprovado ou não existe mais.' }
+  return { success: true }
+}
+
 export async function toggleCredorAtivo(credorId: string, ativo: boolean) {
   await checkAdmin()
   const admin = createAdminClient()

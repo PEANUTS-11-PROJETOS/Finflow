@@ -34,6 +34,17 @@ export function estadoConta(
   return dias > PLANO.trial_dias ? 'expirado' : 'trial'
 }
 
+/** Estado no painel admin: inclui cadastros que ainda não foram aprovados. */
+export function estadoAdmin(c: {
+  plano: string
+  created_at: string
+  aprovado_em: string | null
+  data_vencimento: string | null
+}): EstadoConta | 'pendente' {
+  if (!c.aprovado_em) return 'pendente'
+  return estadoConta(c.plano, c.aprovado_em, c.data_vencimento)
+}
+
 export function trialDiasRestantes(createdAt: string): number {
   const dias = (Date.now() - new Date(createdAt).getTime()) / 86400000
   return Math.max(0, Math.ceil(PLANO.trial_dias - dias))
