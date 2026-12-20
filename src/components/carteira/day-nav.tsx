@@ -1,8 +1,7 @@
 'use client'
-import Link from 'next/link'
-import { useRef } from 'react'
+import { useOptimistic, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarDays, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 function shift(dia: string, delta: number): string {
@@ -13,60 +12,63 @@ function shift(dia: string, delta: number): string {
 
 export function DayNav({ dia }: { dia: string }) {
   const router = useRouter()
-  const dateRef = useRef<HTMLInputElement>(null)
-  const d = new Date(dia + 'T12:00:00')
+  const [carregando, startTransition] = useTransition()
+  // Mostra a data nova na hora do toque, enquanto a pauta carrega do servidor
+  const [diaVisivel, setDiaVisivel] = useOptimistic(dia)
+
+  const d = new Date(diaVisivel + 'T12:00:00')
   const dataBR = d.toLocaleDateString('pt-BR')
   const semana = d.toLocaleDateString('pt-BR', { weekday: 'long' })
 
-  function abrirCalendario() {
-    const el = dateRef.current
-    if (!el) return
-    // showPicker() abre o seletor nativo de forma confiável (o input fica oculto).
-    if (typeof el.showPicker === 'function') {
-      try {
-        el.showPicker()
-        return
-      } catch {
-        // alguns navegadores lançam se não for gesto direto — cai no fallback
-      }
-    }
-    el.focus()
-    el.click()
+  function irPara(novo: string) {
+    if (!novo || novo === diaVisivel) return
+    startTransition(() => {
+      setDiaVisivel(novo)
+      router.push(`/carteira?dia=${novo}`)
+    })
   }
 
   return (
     <div className="flex items-center gap-3">
-      <Button variant="outline" size="icon" render={<Link href={`/carteira?dia=${shift(dia, -1)}`} prefetch />}>
+      <Button variant="outline" size="icon" aria-label="Dia anterior" onClick={() => irPara(shift(diaVisivel, -1))}>
         <ChevronLeft className="h-4 w-4" />
       </Button>
 
       <div className="min-w-0">
-        <p className="eyebrow">Pauta do dia</p>
+        <p className="eyebrow flex items-center gap-1.5">
+          Pauta do dia
+          {carregando && <Loader2 className="h-3 w-3 animate-spin" aria-label="Carregando" />}
+        </p>
         <p className="text-2xl font-serif-display leading-none">{dataBR}</p>
         <p className="text-xs text-muted-foreground first-letter:uppercase">{semana}</p>
       </div>
 
-      <Button variant="outline" size="icon" render={<Link href={`/carteira?dia=${shift(dia, 1)}`} prefetch />}>
+      <Button variant="outline" size="icon" aria-label="Próximo dia" onClick={() => irPara(shift(diaVisivel, 1))}>
         <ChevronRight className="h-4 w-4" />
       </Button>
 
-      <button
-        type="button"
-        onClick={abrirCalendario}
-        className="ml-auto inline-flex items-center gap-1.5 rounded-lg border px-3 h-8 text-sm cursor-pointer hover:bg-muted transition-colors"
-      >
+      {/*
+        O input de data fica transparente POR CIMA do botão: no iPhone o Safari só
+        abre o calendário quando o próprio input é tocado (um input escondido com
+        sr-only/showPicker() não abre). No computador, showPicker() abre o seletor
+        ao clicar em qualquer parte do botão.
+      */}
+      <label className="relative ml-auto inline-flex items-center gap-1.5 rounded-lg border px-3 h-8 text-sm cursor-pointer hover:bg-muted transition-colors">
         <CalendarDays className="h-4 w-4" />
         Trocar dia
-      </button>
-      <input
-        ref={dateRef}
-        type="date"
-        value={dia}
-        onChange={e => { if (e.target.value) router.push(`/carteira?dia=${e.target.value}`) }}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+        <input
+          type="date"
+          value={diaVisivel}
+          aria-label="Escolher dia da pauta"
+          onChange={e => irPara(e.target.value)}
+          onClick={e => {
+            if (!window.matchMedia('(pointer: fine)').matches) return
+            try { e.currentTarget.showPicker() } catch { /* abre pelo comportamento nativo */ }
+          }}
+          // text-base (16px) evita o zoom automático do Safari ao tocar
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 text-base appearance-none"
+        />
+      </label>
     </div>
   )
 }
