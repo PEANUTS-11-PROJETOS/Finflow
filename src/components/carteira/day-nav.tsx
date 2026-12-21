@@ -1,5 +1,5 @@
 'use client'
-import { useOptimistic, useTransition } from 'react'
+import { useEffect, useOptimistic, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, CalendarDays, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,14 @@ export function DayNav({ dia }: { dia: string }) {
   const [carregando, startTransition] = useTransition()
   // Mostra a data nova na hora do toque, enquanto a pauta carrega do servidor
   const [diaVisivel, setDiaVisivel] = useOptimistic(dia)
+
+  // Deixa ontem e amanhã prontos, para as setas responderem na hora.
+  // Dar baixa em uma parcela descarta esse cache (revalidatePath nas actions).
+  useEffect(() => {
+    for (const delta of [-1, 1]) {
+      router.prefetch(`/carteira?dia=${shift(dia, delta)}`, { kind: 'full' })
+    }
+  }, [dia, router])
 
   const d = new Date(diaVisivel + 'T12:00:00')
   const dataBR = d.toLocaleDateString('pt-BR')

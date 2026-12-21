@@ -33,9 +33,10 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Confere o token localmente e renova a sessão se estiver vencida, sem uma
+  // ida ao servidor de autenticação a cada navegação.
+  const { data: sessao } = await supabase.auth.getClaims()
+  const user = sessao?.claims
 
   const rotasPublicas = ['/', '/pricing', '/login', '/signup', '/recuperar-senha', '/termos', '/privacidade']
   const isPublica = rotasPublicas.includes(pathname)

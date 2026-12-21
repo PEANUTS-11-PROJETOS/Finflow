@@ -1,5 +1,5 @@
 // src/components/dashboard/header.tsx
-import { createClient } from '@/lib/supabase/server'
+import { credorAtual, usuarioAtual } from '@/lib/supabase/usuario'
 import { Badge } from '@/components/ui/badge'
 import { iniciais, avatarColor } from '@/lib/avatar-color'
 import { estadoConta, trialDiasRestantes } from '@/lib/planos'
@@ -7,16 +7,9 @@ import { fmtData } from '@/lib/utils'
 import { PwaInstallButton } from './pwa-install-button'
 
 export async function Header() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
 
-  const { data: credor } = user
-    ? await supabase
-        .from('credores')
-        .select('nome, plano, created_at, aprovado_em, data_vencimento')
-        .eq('id', user.id)
-        .single()
-    : { data: null }
+  const credor = await credorAtual()
 
   const nome = credor?.nome ?? user?.email ?? '?'
   const cor  = avatarColor(nome)

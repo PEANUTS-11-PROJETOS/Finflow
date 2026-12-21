@@ -1,5 +1,6 @@
 // src/app/(dashboard)/emprestimos/[id]/page.tsx
 import { createClient } from '@/lib/supabase/server'
+import { usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ const statusChip: Record<string, React.ReactNode> = {
 export default async function EmprestimoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
 
   const [{ data: emprestimo }, { data: parcelas }] = await Promise.all([

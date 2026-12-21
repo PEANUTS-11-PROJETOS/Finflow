@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +9,7 @@ import Link from 'next/link'
 
 export default async function InadimplentesPage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
 
   const hoje = new Date().toISOString().split('T')[0]

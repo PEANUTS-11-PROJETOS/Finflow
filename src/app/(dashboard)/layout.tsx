@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { credorAtual, usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect } from 'next/navigation'
 import { Header } from '@/components/dashboard/header'
 import { DashboardShell } from '@/components/dashboard/dashboard-shell'
@@ -8,16 +8,11 @@ import { estadoConta } from '@/lib/planos'
 const ADMIN_EMAIL = 'soaresvinicius11112@gmail.com'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
   if (user.email === ADMIN_EMAIL) redirect('/admin')
 
-  const { data: credor } = await supabase
-    .from('credores')
-    .select('ativo, aprovado_em, plano, created_at, data_vencimento')
-    .eq('id', user.id)
-    .single()
+  const credor = await credorAtual()
 
   if (credor?.ativo === false) {
     redirect(credor.aprovado_em ? '/conta-desativada' : '/aguardando-aprovacao')

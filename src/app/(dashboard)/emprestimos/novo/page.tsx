@@ -1,10 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
+import { usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect } from 'next/navigation'
 import { FormEmprestimo } from '@/components/dashboard/form-emprestimo'
 
 export default async function NovoEmprestimoPage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
 
   const { data: clientes } = await supabase

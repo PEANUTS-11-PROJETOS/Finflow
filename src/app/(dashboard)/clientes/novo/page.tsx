@@ -1,10 +1,9 @@
-import { createClient } from '@/lib/supabase/server'
+import { usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect } from 'next/navigation'
 import { FormCliente } from '@/components/dashboard/form-cliente'
 
 export default async function NovoClientePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
 
   return (

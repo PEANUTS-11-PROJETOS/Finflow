@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { usuarioAtual } from '@/lib/supabase/usuario'
 import { redirect } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Money } from '@/components/ui/money'
@@ -28,7 +29,7 @@ export default async function CarteiraPage({
   searchParams: Promise<{ dia?: string }>
 }) {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await usuarioAtual()
   if (!user) redirect('/login')
 
   const { dia: diaParam } = await searchParams
