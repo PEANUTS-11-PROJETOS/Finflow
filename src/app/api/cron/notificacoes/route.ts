@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { enviarTelegram, escaparHtml } from '@/lib/telegram'
 import { estadoConta } from '@/lib/planos'
 import { fmtMoeda } from '@/lib/utils'
+import { FUSO, hojeBR, somarDias } from '@/lib/datas'
 
 export async function GET(req: NextRequest) {
   const secret = req.headers.get('authorization')
@@ -12,12 +13,9 @@ export async function GET(req: NextRequest) {
 
   const supabase = createAdminClient()
 
-  const hoje     = new Date()
-  const em3dias  = new Date(hoje)
-  em3dias.setDate(hoje.getDate() + 3)
-
-  const hojeStr    = hoje.toISOString().split('T')[0]
-  const em3diasStr = em3dias.toISOString().split('T')[0]
+  const hoje       = new Date()
+  const hojeStr    = hojeBR(hoje)
+  const em3diasStr = somarDias(hojeStr, 3)
 
   // Credores com notificações habilitadas e Telegram conectado.
   // Trial e ativo recebem; expirados são filtrados no loop via estadoConta.
@@ -61,7 +59,7 @@ export async function GET(req: NextRequest) {
       return (Array.isArray(cli) ? cli[0]?.nome : cli?.nome) ?? 'Cliente'
     }
 
-    let msg = `📊 <b>Resumo FinFlow — ${hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b>\n\n`
+    let msg = `📊 <b>Resumo FinFlow — ${hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: FUSO })}</b>\n\n`
 
     if (hoje_list.length) {
       msg += `<b>Vencendo hoje:</b>\n`

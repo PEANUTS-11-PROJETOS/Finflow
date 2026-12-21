@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { FUSO } from '@/lib/datas'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -12,7 +13,7 @@ export const fmtData = (v: string | Date) => {
   if (typeof v === 'string' && v.length === 10) {
     return new Date(v + 'T12:00:00').toLocaleDateString('pt-BR')
   }
-  return new Date(v).toLocaleDateString('pt-BR')
+  return new Date(v).toLocaleDateString('pt-BR', { timeZone: FUSO })
 }
 
 export function calcularParcelas(

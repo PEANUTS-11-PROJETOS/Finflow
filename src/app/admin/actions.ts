@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { diasDoCiclo, type Ciclo } from '@/lib/planos'
+import { hojeBR, somarDias } from '@/lib/datas'
 
 const ADMIN_EMAIL = 'soaresvinicius11112@gmail.com'
 
@@ -13,12 +14,9 @@ async function checkAdmin() {
 }
 
 function novaDataVencimento(vencimentoAtual: string | null, ciclo: Ciclo): string {
-  const baseMs = vencimentoAtual
-    ? Math.max(Date.now(), new Date(vencimentoAtual + 'T12:00:00').getTime())
-    : Date.now()
-  const nova = new Date(baseMs)
-  nova.setDate(nova.getDate() + diasDoCiclo(ciclo))
-  return nova.toISOString().split('T')[0]
+  const hoje = hojeBR()
+  const base = vencimentoAtual && vencimentoAtual > hoje ? vencimentoAtual : hoje
+  return somarDias(base, diasDoCiclo(ciclo))
 }
 
 export async function confirmarPagamento(credorId: string, ciclo: Ciclo) {
@@ -50,15 +48,13 @@ export async function confirmarPagamento(credorId: string, ciclo: Ciclo) {
 export async function estenderTrial(credorId: string) {
   await checkAdmin()
   const admin = createAdminClient()
-  const dataVenc = new Date()
-  dataVenc.setDate(dataVenc.getDate() + 15)
   await admin
     .from('credores')
     .update({
       plano: 'ativo',
       ciclo_plano: null,
       ativo: true,
-      data_vencimento: dataVenc.toISOString().split('T')[0],
+      data_vencimento: somarDias(hojeBR(), 15),
     })
     .eq('id', credorId)
   revalidatePath('/admin')

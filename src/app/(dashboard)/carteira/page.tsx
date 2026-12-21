@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Money } from '@/components/ui/money'
 import { DayNav } from '@/components/carteira/day-nav'
 import { PautaRow, type PautaItem } from '@/components/carteira/pauta-row'
+import { hojeBR } from '@/lib/datas'
 
 type EmpJoin = {
   id: string
@@ -33,7 +34,7 @@ export default async function CarteiraPage({
   if (!user) redirect('/login')
 
   const { dia: diaParam } = await searchParams
-  const dia = diaParam ?? new Date().toISOString().split('T')[0]
+  const dia = diaParam ?? hojeBR()
 
   const { data } = await supabase
     .from('parcelas')

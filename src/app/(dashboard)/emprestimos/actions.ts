@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { calcularParcelasFixas } from '@/lib/utils'
+import { hojeBR } from '@/lib/datas'
 
 export async function criarEmprestimoAction(formData: FormData) {
   const tipo = formData.get('tipo') as string
@@ -149,7 +150,7 @@ export async function pagarParcial(parcelaId: string, valorPago: number) {
   if (novoSaldo <= 0) {
     // Pagamento cobriu tudo — quitar
     await supabase.from('parcelas')
-      .update({ pago: true, data_pagamento: new Date().toISOString().split('T')[0], baixa: 'parcial' })
+      .update({ pago: true, data_pagamento: hojeBR(), baixa: 'parcial' })
       .eq('id', parcelaId)
     await supabase.from('emprestimos')
       .update({ status: 'quitado' })
@@ -161,7 +162,7 @@ export async function pagarParcial(parcelaId: string, valorPago: number) {
 
   // Marcar parcela como paga
   const { error: e1 } = await supabase.from('parcelas')
-    .update({ pago: true, data_pagamento: new Date().toISOString().split('T')[0], baixa: 'parcial' })
+    .update({ pago: true, data_pagamento: hojeBR(), baixa: 'parcial' })
     .eq('id', parcelaId)
   if (e1) return { error: e1.message }
 
@@ -214,7 +215,7 @@ export async function pagarJuros(parcelaId: string) {
   proxVenc.setMonth(proxVenc.getMonth() + 1)
 
   const { error: e1 } = await supabase.from('parcelas')
-    .update({ rolado: true, data_pagamento: new Date().toISOString().split('T')[0], baixa: 'juros' })
+    .update({ rolado: true, data_pagamento: hojeBR(), baixa: 'juros' })
     .eq('id', parcelaId)
 
   if (e1) return { error: e1.message }
@@ -254,7 +255,7 @@ export async function pagarTudo(parcelaId: string) {
   if (!parcela) return { error: 'Parcela não encontrada' }
 
   await supabase.from('parcelas')
-    .update({ pago: true, data_pagamento: new Date().toISOString().split('T')[0], baixa: 'tudo' })
+    .update({ pago: true, data_pagamento: hojeBR(), baixa: 'tudo' })
     .eq('id', parcelaId)
 
   await supabase.from('emprestimos')
@@ -276,7 +277,7 @@ export async function marcarParcela(parcelaId: string, pago: boolean) {
   if (!user) return { error: 'Não autenticado' }
 
   const { error } = await supabase.from('parcelas')
-    .update({ pago, data_pagamento: pago ? new Date().toISOString().split('T')[0] : null, baixa: pago ? 'tudo' : null })
+    .update({ pago, data_pagamento: pago ? hojeBR() : null, baixa: pago ? 'tudo' : null })
     .eq('id', parcelaId).eq('credor_id', user.id)
   if (error) return { error: error.message }
 
@@ -308,7 +309,7 @@ export async function atualizarStatusEmprestimo(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Não autenticado' }
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
   const { data: parcelas } = await supabase.from('parcelas').select('pago, vencimento, rolado').eq('emprestimo_id', id)
   if (!parcelas) return { error: 'Não encontrado' }
 

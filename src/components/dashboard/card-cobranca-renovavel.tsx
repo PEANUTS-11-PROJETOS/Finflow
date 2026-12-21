@@ -12,6 +12,7 @@ import { pagarJuros, pagarTudo, pagarParcial } from '@/app/(dashboard)/emprestim
 import { fmtMoeda, fmtData } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import type { Parcela } from '@/types'
+import { diasEntre, hojeBR } from '@/lib/datas'
 
 const INPUT_CLS =
   'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm tabular-nums outline-none transition-colors focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/10'
@@ -29,19 +30,14 @@ export function CardCobrancaRenovavel({ parcelaAberta, valorPrincipal, quitado }
   const [valorPago, setValorPago] = useState('')
   const [moraInput, setMoraInput] = useState('')
 
-  const hoje       = new Date().toISOString().split('T')[0]
+  const hoje       = hojeBR()
   const vencida    = parcelaAberta.vencimento < hoje
   const valorJuros = Number(parcelaAberta.valor_juros ?? 0)
   const total      = Number(parcelaAberta.valor)
   const taxa       = valorPrincipal > 0 ? valorJuros / valorPrincipal : 0
 
-  // Dias de atraso completos: exclui o dia atual (pagamento feito hoje não conta)
-  const diasAtraso = (() => {
-    if (!vencida) return 0
-    const venc = new Date(parcelaAberta.vencimento + 'T12:00:00')
-    const dias = Math.max(0, Math.floor((Date.now() - venc.getTime()) / (1000 * 60 * 60 * 24)))
-    return Math.max(0, dias - 1)
-  })()
+  // Venceu dia 21 e não pagou: dia 22 já conta 1 dia de atraso
+  const diasAtraso = vencida ? diasEntre(parcelaAberta.vencimento, hoje) : 0
 
   const jurosAoDia   = Math.max(0, parseFloat(moraInput) || 0)
   const mora         = Number((jurosAoDia * diasAtraso).toFixed(2))

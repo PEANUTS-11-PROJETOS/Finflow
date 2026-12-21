@@ -6,13 +6,14 @@ import { Badge } from '@/components/ui/badge'
 import { Money } from '@/components/ui/money'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
+import { diasEntre, hojeBR } from '@/lib/datas'
 
 export default async function InadimplentesPage() {
   const supabase = await createClient()
   const user = await usuarioAtual()
   if (!user) redirect('/login')
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
 
   const { data: parcelas } = await supabase
     .from('parcelas')
@@ -87,7 +88,7 @@ export default async function InadimplentesPage() {
       ) : (
         <div className="space-y-2">
           {atrasados.map((a) => {
-            const diasAtraso = Math.floor((Date.now() - new Date(a.maisAntiga + 'T12:00:00').getTime()) / 86400000)
+            const diasAtraso = diasEntre(a.maisAntiga, hoje)
             return (
               <Link key={a.empId} href={`/emprestimos/${a.empId}`}
                 className="flex items-center gap-4 rounded-xl border border-destructive/20 bg-card px-4 py-4 hover:border-destructive/50 transition-colors">

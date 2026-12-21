@@ -5,6 +5,7 @@ import { AdminTable, type CredorAdmin } from '@/components/admin/admin-table'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { fmtMoeda } from '@/lib/utils'
 import { PLANO, estadoAdmin } from '@/lib/planos'
+import { hojeBR, somarDias } from '@/lib/datas'
 
 const ADMIN_EMAIL = 'soaresvinicius11112@gmail.com'
 const TEST_EMAIL = 'soaresvinicius1112@gmail.com'
@@ -30,8 +31,7 @@ export default async function AdminPage() {
     ? await admin.from('emprestimos').select('status').in('credor_id', credorIds)
     : { data: [] }
 
-  const hoje = new Date()
-  const em7 = new Date(hoje.getTime() + 7 * 86400000).toISOString().split('T')[0]
+  const em7 = somarDias(hojeBR(), 7)
 
   const comEstado = lista.map(c => ({
     ...c,

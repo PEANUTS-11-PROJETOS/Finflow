@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { FUSO } from '@/lib/datas'
 
 export async function GET() {
   const supabase = await createClient()
@@ -19,7 +20,7 @@ export async function GET() {
       c.telefone ?? '',
       c.email ?? '',
       c.ativo ? 'Sim' : 'Não',
-      c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR') : '',
+      c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR', { timeZone: FUSO }) : '',
     ]),
   ]
 

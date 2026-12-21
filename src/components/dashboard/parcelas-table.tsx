@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { fmtMoeda, fmtData } from '@/lib/utils'
 import { marcarParcela, atualizarStatusEmprestimo } from '@/app/(dashboard)/emprestimos/actions'
 import type { Parcela } from '@/types'
+import { hojeBR } from '@/lib/datas'
 
 interface Props {
   parcelas: Parcela[]
@@ -21,7 +22,7 @@ export function ParcelasTable({ parcelas, emprestimoId }: Props) {
 
   const totalPago   = parcelas.filter(p => p.pago).reduce((s, p) => s + Number(p.valor), 0)
   const totalAberto = parcelas.filter(p => !p.pago).reduce((s, p) => s + Number(p.valor), 0)
-  const hoje        = new Date().toISOString().split('T')[0]
+  const hoje        = hojeBR()
 
   function handleMarcar(parcelaId: string, pago: boolean) {
     startTransition(async () => {

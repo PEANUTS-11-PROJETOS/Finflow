@@ -9,13 +9,14 @@ import { fmtData } from '@/lib/utils'
 import { Users, HandCoins, AlertTriangle, TrendingUp, Calendar, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { PwaInstallBanner } from '@/components/dashboard/pwa-install-button'
+import { FUSO, hojeBR } from '@/lib/datas'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
   const user = await usuarioAtual()
   if (!user) redirect('/login')
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
 
   const [
     { count: totalClientes },
@@ -60,7 +61,7 @@ export default async function DashboardPage() {
   }, [])
 
   const dataExtenso = new Date().toLocaleDateString('pt-BR', {
-    weekday: 'long', day: 'numeric', month: 'long',
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: FUSO,
   })
 
   const kpis = [
